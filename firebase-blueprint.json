@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated MAX SPORTS user profile with virtual points balance and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "virtualPoints": { "type": "integer", "description": "Free virtual points only, no real money" },
+        "favouriteTeams": { "type": "array" },
+        "favouriteSports": { "type": "array" },
+        "blocked": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "virtualPoints", "blocked", "role", "createdAt", "updatedAt"]
+    },
+    "SportMatch": {
+      "title": "SportMatch",
+      "description": "Sports match record managed by admin and enriched with live scores.",
+      "type": "object",
+      "properties": {
+        "tournament": { "type": "string" },
+        "sport": { "type": "string", "enum": ["Cricket", "Football", "Basketball", "Baseball", "Tennis", "Kabaddi", "Handball"] },
+        "teamAName": { "type": "string" },
+        "teamAShort": { "type": "string" },
+        "teamAColor": { "type": "integer" },
+        "teamAScore": { "type": "string" },
+        "teamAInfo": { "type": "string" },
+        "teamBName": { "type": "string" },
+        "teamBShort": { "type": "string" },
+        "teamBColor": { "type": "integer" },
+        "teamBScore": { "type": "string" },
+        "teamBInfo": { "type": "string" },
+        "status": { "type": "string", "enum": ["LIVE", "UPCOMING", "COMPLETED"] },
+        "statusNote": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "countdown": { "type": "string" },
+        "venue": { "type": "string" },
+        "timer": { "type": "string" },
+        "recentBalls": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tournament", "sport", "teamAName", "teamAShort", "teamBName", "teamBShort", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Sports news headline or video highlight.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "sport": { "type": "string" },
+        "source": { "type": "string" },
+        "publishedLabel": { "type": "string" },
+        "highlightTag": { "type": "string" },
+        "videoHighlight": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "summary", "sport", "source", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Prediction": {
+      "title": "Prediction",
+      "description": "Free virtual-point match prediction (no real money).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "matchId": { "type": "string" },
+        "matchLabel": { "type": "string" },
+        "pickedTeam": { "type": "string" },
+        "pointsWagered": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "WON", "LOST"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "matchId", "matchLabel", "pickedTeam", "pointsWagered", "status", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "User notification item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "read", "createdAt"]
+    },
+    "AppBanner": {
+      "title": "AppBanner",
+      "description": "Home promotional banner.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "badge": { "type": "string" },
+        "ctaLabel": { "type": "string" },
+        "sport": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subtitle", "active", "createdAt", "updatedAt"]
+    },
+    "AppSettingsConfig": {
+      "title": "AppSettingsConfig",
+      "description": "Admin-controlled app branding and feature flags.",
+      "type": "object",
+      "properties": {
+        "appTagline": { "type": "string" },
+        "predictionsEnabled": { "type": "boolean" },
+        "sportsEnabled": { "type": "array" },
+        "apiProviderNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appTagline", "predictionsEnabled", "sportsEnabled", "createdAt", "updatedAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Audit log for admin panel mutations.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "action", "target", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles isolated by UID (PII protected)."
+    },
+    "/users/{userId}/predictions/{predictionId}": {
+      "schema": { "$ref": "#/entities/Prediction" },
+      "description": "Free virtual-point predictions owned by user."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User notification inbox."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/SportMatch" },
+      "description": "Matches readable by signed-in users, writable by admins."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsItem" },
+      "description": "Sports news readable by signed-in users, writable by admins."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/AppBanner" },
+      "description": "Homepage banners readable by signed-in users, writable by admins."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettingsConfig" },
+      "description": "App configuration readable by signed-in users, writable by admins."
+    },
+    "/admin_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Admin activity audit log."
+    }
+  }
+}

@@ -1,0 +1,307 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'ashukr579@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidStringArray(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.virtualPoints is int && data.virtualPoints >= 0 && data.virtualPoints <= 1000000 &&
+        (!('favouriteTeams' in data) || isValidStringArray(data.favouriteTeams, 20)) &&
+        (!('favouriteSports' in data) || isValidStringArray(data.favouriteSports, 12)) &&
+        data.blocked is bool &&
+        data.role in ['user', 'admin'];
+    }
+
+    function isValidMatch(data) {
+      return data.tournament is string && data.tournament.size() >= 1 && data.tournament.size() <= 100 &&
+        data.sport in ['Cricket', 'Football', 'Basketball', 'Baseball', 'Tennis', 'Kabaddi', 'Handball'] &&
+        data.teamAName is string && data.teamAName.size() >= 1 && data.teamAName.size() <= 60 &&
+        data.teamAShort is string && data.teamAShort.size() >= 1 && data.teamAShort.size() <= 10 &&
+        data.teamBName is string && data.teamBName.size() >= 1 && data.teamBName.size() <= 60 &&
+        data.teamBShort is string && data.teamBShort.size() >= 1 && data.teamBShort.size() <= 10 &&
+        (!('teamAColor' in data) || data.teamAColor is int) &&
+        (!('teamBColor' in data) || data.teamBColor is int) &&
+        (!('teamAScore' in data) || (data.teamAScore is string && data.teamAScore.size() <= 40)) &&
+        (!('teamAInfo' in data) || (data.teamAInfo is string && data.teamAInfo.size() <= 60)) &&
+        (!('teamBScore' in data) || (data.teamBScore is string && data.teamBScore.size() <= 40)) &&
+        (!('teamBInfo' in data) || (data.teamBInfo is string && data.teamBInfo.size() <= 60)) &&
+        data.status in ['LIVE', 'UPCOMING', 'COMPLETED'] &&
+        (!('statusNote' in data) || (data.statusNote is string && data.statusNote.size() <= 140)) &&
+        (!('dateLabel' in data) || (data.dateLabel is string && data.dateLabel.size() <= 40)) &&
+        (!('timeLabel' in data) || (data.timeLabel is string && data.timeLabel.size() <= 40)) &&
+        (!('countdown' in data) || (data.countdown is string && data.countdown.size() <= 40)) &&
+        (!('venue' in data) || (data.venue is string && data.venue.size() <= 120)) &&
+        (!('timer' in data) || (data.timer is string && data.timer.size() <= 30)) &&
+        (!('recentBalls' in data) || isValidStringArray(data.recentBalls, 12)) &&
+        data.createdBy is string && data.createdBy.size() <= 128;
+    }
+
+    function isValidNews(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 800 &&
+        data.sport is string && data.sport.size() >= 2 && data.sport.size() <= 30 &&
+        data.source is string && data.source.size() >= 2 && data.source.size() <= 80 &&
+        (!('publishedLabel' in data) || (data.publishedLabel is string && data.publishedLabel.size() <= 40)) &&
+        (!('highlightTag' in data) || (data.highlightTag is string && data.highlightTag.size() <= 40)) &&
+        (!('videoHighlight' in data) || data.videoHighlight is bool) &&
+        data.createdBy is string && data.createdBy.size() <= 128;
+    }
+
+    function isValidPrediction(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.matchId is string && data.matchId.size() >= 1 && data.matchId.size() <= 128 &&
+        data.matchLabel is string && data.matchLabel.size() >= 3 && data.matchLabel.size() <= 80 &&
+        data.pickedTeam is string && data.pickedTeam.size() >= 1 && data.pickedTeam.size() <= 60 &&
+        data.pointsWagered is int && data.pointsWagered >= 10 && data.pointsWagered <= 500 &&
+        data.status in ['PENDING', 'WON', 'LOST'];
+    }
+
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 400 &&
+        (!('type' in data) || (data.type is string && data.type.size() <= 30)) &&
+        data.read is bool;
+    }
+
+    function isValidBanner(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+        data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 140 &&
+        (!('badge' in data) || (data.badge is string && data.badge.size() <= 30)) &&
+        (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 30)) &&
+        (!('sport' in data) || (data.sport is string && data.sport.size() <= 30)) &&
+        data.active is bool;
+    }
+
+    function isValidSettings(data) {
+      return data.appTagline is string && data.appTagline.size() >= 2 && data.appTagline.size() <= 80 &&
+        data.predictionsEnabled is bool &&
+        isValidStringArray(data.sportsEnabled, 12) &&
+        (!('apiProviderNote' in data) || (data.apiProviderNote is string && data.apiProviderNote.size() <= 200));
+    }
+
+    function isValidAdminLog(data) {
+      return data.adminUid is string && data.adminUid.size() <= 128 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        data.target is string && data.target.size() >= 1 && data.target.size() <= 160;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() && isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().role == 'user' &&
+        incoming().blocked == false &&
+        incoming().virtualPoints == 1250 &&
+        incoming().keys().hasAll(['userId', 'displayName', 'virtualPoints', 'blocked', 'role', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'virtualPoints', 'favouriteTeams', 'favouriteSports', 'blocked', 'role', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'virtualPoints', 'blocked', 'favouriteTeams', 'favouriteSports', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'favouriteTeams', 'favouriteSports', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().virtualPoints < existing().virtualPoints && incoming().diff(existing()).affectedKeys().hasOnly(['virtualPoints', 'updatedAt']))
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /predictions/{predictionId} {
+        allow get: if isValidId(userId) && isValidId(predictionId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(predictionId) &&
+          isOwner(userId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().status == 'PENDING' &&
+          incoming().keys().hasAll(['userId', 'matchId', 'matchLabel', 'pickedTeam', 'pointsWagered', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'matchId', 'matchLabel', 'pickedTeam', 'pointsWagered', 'status', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidPrediction(incoming());
+
+        allow update: if isSignedIn() && isValidId(userId) && isValidId(predictionId) &&
+          isValidPrediction(incoming()) &&
+          isAdmin() &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(predictionId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(notificationId) &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().keys().hasAll(['title', 'body', 'read', 'createdAt']) &&
+          incoming().keys().hasOnly(['title', 'body', 'type', 'read', 'createdAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidNotification(incoming());
+
+        allow update: if isSignedIn() && isValidId(userId) && isValidId(notificationId) &&
+          isValidNotification(incoming()) &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() && isValidId(matchId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['tournament', 'sport', 'teamAName', 'teamAShort', 'teamBName', 'teamBShort', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['tournament', 'sport', 'teamAName', 'teamAShort', 'teamAColor', 'teamAScore', 'teamAInfo', 'teamBName', 'teamBShort', 'teamBColor', 'teamBScore', 'teamBInfo', 'status', 'statusNote', 'dateLabel', 'timeLabel', 'countdown', 'venue', 'timer', 'recentBalls', 'createdBy', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidMatch(incoming());
+
+      allow update: if isAdmin() && isValidId(matchId) &&
+        isValidMatch(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['tournament', 'sport', 'teamAName', 'teamAShort', 'teamAColor', 'teamAScore', 'teamAInfo', 'teamBName', 'teamBShort', 'teamBColor', 'teamBScore', 'teamBInfo', 'status', 'statusNote', 'dateLabel', 'timeLabel', 'countdown', 'venue', 'timer', 'recentBalls', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(matchId);
+    }
+
+    match /news/{newsId} {
+      allow get: if isSignedIn() && isValidId(newsId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() && isValidId(newsId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['title', 'summary', 'sport', 'source', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'summary', 'sport', 'source', 'publishedLabel', 'highlightTag', 'videoHighlight', 'createdBy', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidNews(incoming());
+
+      allow update: if isAdmin() && isValidId(newsId) &&
+        isValidNews(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'sport', 'source', 'publishedLabel', 'highlightTag', 'videoHighlight', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    match /banners/{bannerId} {
+      allow get: if isSignedIn() && isValidId(bannerId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() && isValidId(bannerId) &&
+        incoming().keys().hasAll(['title', 'subtitle', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'subtitle', 'badge', 'ctaLabel', 'sport', 'active', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidBanner(incoming());
+
+      allow update: if isAdmin() && isValidId(bannerId) &&
+        isValidBanner(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'badge', 'ctaLabel', 'sport', 'active', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() && isValidId(settingId) &&
+        incoming().keys().hasAll(['appTagline', 'predictionsEnabled', 'sportsEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['appTagline', 'predictionsEnabled', 'sportsEnabled', 'apiProviderNote', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidSettings(incoming());
+
+      allow update: if isAdmin() && isValidId(settingId) &&
+        isValidSettings(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['appTagline', 'predictionsEnabled', 'sportsEnabled', 'apiProviderNote', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /admin_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() && isValidId(logId) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().keys().hasAll(['adminUid', 'action', 'target', 'createdAt']) &&
+        incoming().keys().hasOnly(['adminUid', 'action', 'target', 'createdAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidAdminLog(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">MAX SPORTS</string>
+    <string name="brand_max">MAX</string>
+    <string name="brand_sports">SPORTS</string>
+    <string name="tagline">WATCH. PLAY. FOLLOW.</string>
+    <string name="splash_subtitle">YOUR SPORTS. YOUR PASSION.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_matches">Matches</string>
+    <string name="nav_sports">Sports</string>
+    <string name="nav_news">News</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_tagline">Sync favourite teams, free virtual points, predictions &amp; live sports updates.</string>
+    <string name="live_badge">LIVE</string>
+    <string name="upcoming_badge">Upcoming</string>
+    <string name="completed_badge">Completed</string>
+    <string name="upcoming_matches">Upcoming Matches</string>
+    <string name="live_matches">Live Matches</string>
+    <string name="all_matches">All Matches</string>
+    <string name="sports_categories">Sports Categories</string>
+    <string name="sports_news">Sports News</string>
+    <string name="my_profile">My Profile</string>
+    <string name="admin_panel">Admin Dashboard</string>
+    <string name="virtual_points_note">Free virtual points only — entertainment &amp; fan engagement, no real money.</string>
+    <string name="refresh_live_scores">Refresh Live Scores</string>
+    <string name="search_grounding_label">Live updates powered by Google Search grounding</string>
+    <string name="cd_brand_logo">MAX SPORTS logo</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_profile_avatar">Profile picture</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_share">Share match</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_filter">Filter</string>
+</resources>

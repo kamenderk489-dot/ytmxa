@@ -1,0 +1,6 @@
+{
+  "name": "MAX SPORTS",
+  "description": "Live sports scores, match details, real-time news via search grounding, free virtual-point predictions, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
